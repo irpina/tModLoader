@@ -1,0 +1,5 @@
+displayName = Terraria Single Player CI
+author = Local test harness
+version = 0.1
+modReferences = MagicStorage, SerousCommonLib
+side = Client

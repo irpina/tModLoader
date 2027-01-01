@@ -1,0 +1,13 @@
+{
+  "Munchies/ToggleReport": "K",
+  "OreExcavator/Excavate": "OemTilde",
+  "RecipeBrowser/ToggleFavoritedRecipesWindow": "F5",
+  "BossChecklist/ToggleChecklist": "P",
+  "RecipeBrowser/QueryHoveredItem": "Mouse3",
+  "RecipeBrowser/ToggleRecipeBrowser": "OemCloseBrackets",
+  "BossChecklist/ToggleLog": "L",
+  "OreExcavator/Whitelist": "Insert",
+  "BossCursor/Toggle Boss Cursor": "O",
+  "OreExcavator/UnWhitelist": "Delete",
+  "RecipeFavoritesSync/FindInMagicStorage": "LeftShift"
+}

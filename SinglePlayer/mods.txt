@@ -1,0 +1,11 @@
+Munchies
+AutoTrash
+AutoReforge
+BossCursor
+RecipeFavoritesSync
+RecipeBrowser
+SerousCommonLib
+MagicStorage
+Census
+BossChecklist
+OreExcavator
