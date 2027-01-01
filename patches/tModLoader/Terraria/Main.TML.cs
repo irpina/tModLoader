@@ -488,7 +488,10 @@ public partial class Main
 		}
 
 		string vanillaContentFolder;
-		if (SocialAPI.Mode == SocialMode.Steam) {
+		if (Program.SinglePlayerLab) {
+			vanillaContentFolder = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "Terraria", "Content"));
+		}
+		else if (SocialAPI.Mode == SocialMode.Steam) {
 			vanillaContentFolder = Path.Combine(Steam.GetSteamTerrariaInstallDir(), "Content");
 		}
 		else if (InstallVerifier.DistributionPlatform == DistributionPlatform.GoG) {

@@ -43,7 +43,7 @@
 +			*/
 +			ErrorReporting.FatalExit(Language.GetTextValue("Error.LaunchFromSteam"));
  		}
-+		PortFilesToCurrentStructure();
++		if (!Program.SinglePlayerLab) PortFilesToCurrentStructure();
  
  		SteamInput.Init(bExplicitlyCallRunFrame: false);
  		IsSteamValid = true;

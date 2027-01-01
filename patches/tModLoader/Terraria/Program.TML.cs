@@ -16,6 +16,8 @@ namespace Terraria;
 
 public static partial class Program
 {
+	internal static bool SinglePlayerLab { get; private set; }
+
 	public static string SavePathShared { get; private set; } // Points to the Stable tModLoader save folder, used for Mod Sources only currently
 
 	private static IEnumerable<MethodInfo> GetAllMethods(Type type)
@@ -375,6 +377,16 @@ public static partial class Program
 				args = Utils.ConvertMonoArgsToDotNet(args);
 
 			LaunchParameters = Utils.ParseArguements(args);
+
+			// A packaged lab also isolates launches via the original game scripts.
+			SinglePlayerLab = LaunchParameters.ContainsKey("-singleplayerlab") || File.Exists(Path.Combine(AppContext.BaseDirectory, "singleplayer.lab"));
+			if (SinglePlayerLab) {
+				string profile = LaunchParameters.TryGetValue("-tmlsavedirectory", out string path) && !string.IsNullOrWhiteSpace(path)
+					? Path.GetFullPath(path)
+					: Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "Profile"));
+				LaunchParameters["-savedirectory"] = LaunchParameters["-tmlsavedirectory"] = profile;
+				LaunchParameters["-disableugcplaytime"] = "";
+			}
 
 			if (LaunchParameters.ContainsKey("-terrariasteamclient")) {
 				// Launch the Terraria playtime tracker and quit.

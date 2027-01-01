@@ -97,8 +97,10 @@ public static class ModLoader
 
 	internal static void EngineInit()
 	{
-		FileAssociationSupport.UpdateFileAssociation();
-		FolderShortcutSupport.UpdateFolderShortcuts();
+		if (!Program.SinglePlayerLab) {
+			FileAssociationSupport.UpdateFileAssociation();
+			FolderShortcutSupport.UpdateFolderShortcuts();
+		}
 		MonoModHooks.Initialize();
 		FNAFixes.Init();
 		LoaderManager.AutoLoad();

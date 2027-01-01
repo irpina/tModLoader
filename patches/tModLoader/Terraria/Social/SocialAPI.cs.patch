@@ -94,7 +94,8 @@
 +		SkipAchievements:
 +		*/
 +
- 		Cloud = LoadModule<Terraria.Social.Steam.CloudSocialModule>();
+-		Cloud = LoadModule<Terraria.Social.Steam.CloudSocialModule>();
++		Cloud = Program.SinglePlayerLab ? null : LoadModule<Terraria.Social.Steam.CloudSocialModule>();
  		Overlay = LoadModule<Terraria.Social.Steam.OverlaySocialModule>();
  		Workshop = LoadModule<Terraria.Social.Steam.WorkshopSocialModule>();
 @@ -96,11 +_,27 @@

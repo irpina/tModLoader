@@ -52,7 +52,7 @@
  
  			public List<string> GetListOfSubscribedItemsPaths()
  			{
-+				// Needs to read tML then Terraria to simplify obtaining tmodloader workshop folder
++				if (Program.SinglePlayerLab) return new List<string>();
 +				return new AppId_t[] { ModLoader.Engine.Steam.TMLAppID_t, ModLoader.Engine.Steam.TerrariaAppId_t }
 +					.Select(app => Path.Combine(GetWorkshopFolder(app), "content", app.ToString()))
 +					.Where(Directory.Exists)
