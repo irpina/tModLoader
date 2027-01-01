@@ -14,22 +14,31 @@ $bindings=Get-Content "$PSScriptRoot/keybinds.json" -Raw|ConvertFrom-Json -AsHas
 foreach ($name in $bindings.Keys){
     if ($name.Split('/')[0] -notin $mods -or !$bindings[$name]){throw "Invalid binding $name"}
 }
-dotnet build "$PSScriptRoot/Isolation" -c Release -m:1 -p:BuildInParallel=false -p:UseSharedCompilation=false
-if ($LASTEXITCODE){throw 'Isolation build failed'}
-$tool="$PSScriptRoot/Isolation/bin/Release/net10.0/Isolation.dll"
+dotnet build "$PSScriptRoot/../setup/CLI/Setup.CLI.csproj" -c Release -m:1 -nr:false -p:BuildInParallel=false -p:UseSharedCompilation=false
+if ($LASTEXITCODE){throw 'Setup CLI build failed'}
 $temp=Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
-$null=New-Item -ItemType Directory -Path $temp
+$client=New-Item -ItemType Directory -Path "$temp/Client"
 try {
-    $fake="$temp/sample.txt"
-    $result="$temp/invalid.dll"
-    Set-Content $fake 'invalid build'
-    $output=dotnet $tool $fake $result 2>&1 | Out-String
-    if (!$LASTEXITCODE -or $output -notmatch 'Expected upstream' -or (Test-Path $result)){throw 'Expected a rejected binary'}
-    Write-Host 'Tool build, script parsing, manifests and binary version guard passed.'
+    foreach ($marked in $false,$true) {
+        if ($marked) {
+            New-Item -ItemType File "$client/singleplayer.lab" | Out-Null
+            Copy-Item "$PSScriptRoot/../setup/CLI/bin/Release/net10.0/setup-cli.dll" "$client/tModLoader.dll"
+        }
+        foreach ($script in 'Play','Build-Tests','Test-World') {
+            try {
+                & "$PSScriptRoot/$script.ps1" -Lab $temp
+                throw "$script accepted a missing or incompatible build"
+            } catch {
+                if ($_.Exception.Message -ne 'Expected a 1.4.6.2 lab'){throw}
+            }
+        }
+        if (Test-Path "$temp/TestRuns"){throw 'A rejected build created a test profile'}
+    }
+    Write-Host 'Setup CLI, script syntax, manifests and launch guards passed.'
 } finally {
-    if(Test-Path $fake){Remove-Item -LiteralPath $fake}
-    if(Test-Path $result){Remove-Item -LiteralPath $result}
+    foreach ($name in 'singleplayer.lab','tModLoader.dll') {
+        if (Test-Path "$client/$name"){Remove-Item -LiteralPath "$client/$name"}
+    }
+    Remove-Item -LiteralPath $client.FullName
     Remove-Item -LiteralPath $temp
 }
-# The expected rejection above sets LASTEXITCODE. Return success only after every assertion passes.
-exit 0

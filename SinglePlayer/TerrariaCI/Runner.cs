@@ -36,6 +36,9 @@ public sealed class Runner : ModSystem
             File.Exists(Path.Combine(root, ".disposable")), "Expected a disposable save directory.");
         reload = Environment.GetEnvironmentVariable("TML_CI_STAGE") == "reload";
         active = true;
+        Require(Main.versionNumber == "v1.4.6.2" && typeof(Main).Assembly.GetName().Version == new Version(1,4,6,2),
+            "Wrong Terraria client, expected 1.4.6.2.");
+        Say("PASS runtime");
         var expected = File.ReadAllLines(Path.Combine(root,"expected.txt"));
         var actual = ModLoader.Mods.Select(m => m.Name).Except(new[]{"ModLoader", "TerrariaCI"}).OrderBy(s=>s).ToArray();
         Say("Loaded " + string.Join(", ", actual));
@@ -107,6 +110,8 @@ public sealed class Runner : ModSystem
             Say("PASS crafting");
             GameplayCheck.Run(reload);
             Say("PASS gameplay");
+            GameplayCheck.Check146();
+            Say("PASS compatibility");
             BrowserCheck.Run(reload);
             Say("PASS browser");
             StorageCheck.Run(reload);

@@ -3,16 +3,16 @@
 param(
     [Parameter(Mandatory)][string]$Lab,
     [Parameter(Mandatory)][string]$Terraria,
-    [Parameter(Mandatory)][string]$BuildZip,
+    [Parameter(Mandatory)][string]$BuiltClient,
     [Parameter(Mandatory)][string]$PortDirectory,
     [Parameter(Mandatory)][string]$DefaultInput
 )
 $ErrorActionPreference='Stop'
 $Lab=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Lab)
 if ((Test-Path $Lab) -or $Lab -match 'steamapps') {throw 'Use a new local directory outside Steam.'}
-if ((Get-FileHash -LiteralPath $BuildZip).Hash -ne 'a4cf5df093fc1e365de34fdc8aed4c078e754a8046bf12f2b2b9cdae0c55994e') {
-    throw 'Expected upstream Release Build artifact 18087830755'
-}
+$version=(Get-Item -LiteralPath "$BuiltClient\tModLoader.dll").VersionInfo.ProductVersion
+if ($version -notlike '1.4.6.2+*|*|singleplayer-146|dev|*') {throw 'Use a local singleplayer-146 development build for 1.4.6.2.'}
+if ((Get-Item "$Terraria\Terraria.exe").VersionInfo.ProductVersion -ne '1.4.6.2') {throw 'Expected Terraria 1.4.6.2'}
 if (!(Test-Path "$Terraria\Content\Images\Projectile_981.xnb")) {throw 'Missing Terraria content'}
 $mods=Get-Content "$PSScriptRoot\mods.txt" | ForEach-Object {$_.Trim()}
 foreach ($mod in $mods) {
@@ -23,18 +23,18 @@ $map=Get-Content "$PSScriptRoot\keybinds.json" -Raw| ConvertFrom-Json -AsHashtab
 $inputProfile['Selected Profile']='Custom'
 foreach($key in $map.Keys){$inputProfile.Custom['Mouse And Keyboard'][$key]=@($map[$key])}
 New-Item -ItemType Directory -Path "$Lab\Client","$Lab\Terraria","$Lab\Tests","$Lab\Profile\Mods","$Lab\Profile\Players","$Lab\Profile\Worlds"|Out-Null
-Copy-Item -LiteralPath "$Terraria\Content" "$Lab\Terraria" -Recurse
+function Copy-LabTree([string]$source, [string]$destination) {
+    robocopy $source $destination /E /XJ /R:1 /W:1 /MT:8 /NFL /NDL /NP /NJH /NJS | Out-Null
+    if ($LASTEXITCODE -gt 7){throw "Copy failed from $source"}
+}
+Copy-LabTree "$Terraria\Content" "$Lab\Terraria\Content"
 foreach ($file in 'Terraria.exe','TerrariaServer.exe','steam_api.dll') {Copy-Item -LiteralPath "$Terraria\$file" "$Lab\Terraria"}
-[IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path -LiteralPath $BuildZip).Path,"$Lab\Client")
-dotnet build "$PSScriptRoot\Isolation" -c Release -m:1 -p:BuildInParallel=false -p:UseSharedCompilation=false
-if ($LASTEXITCODE) {throw 'Cannot build isolation tool'}
-dotnet "$PSScriptRoot\Isolation\bin\Release\net10.0\Isolation.dll" "$Lab\Client\tModLoader.dll" "$Lab\Client\local.dll"
-if ($LASTEXITCODE) {throw 'Isolation patch failed'}
-Move-Item "$Lab\Client\local.dll" "$Lab\Client\tModLoader.dll" -Force
+Copy-LabTree $BuiltClient "$Lab\Client"
+Set-Content "$Lab\Client\singleplayer.lab" '1.4.6.2'
 (Get-FileHash "$Lab\Client\tModLoader.dll").Hash | Set-Content "$Lab\Client\isolated.sha256"
 foreach ($mod in $mods){Copy-Item -LiteralPath "$PortDirectory\$mod.tmod" "$Lab\Profile\Mods"}
 $mods|ConvertTo-Json|Set-Content "$Lab\Profile\Mods\enabled.json"
 $inputProfile|ConvertTo-Json -Depth 12|Set-Content "$Lab\Tests\input profiles.json"
 Copy-Item "$Lab\Tests\input profiles.json" "$Lab\Profile"
-@{Language='en-US';LastLaunchedVersion=326;LastLaunchedTModLoaderVersion='9999.0';LastLaunchedTModLoaderAlphaSha='c4c4f7be785c8621455f360fb341dc3d729c10a7';ShowNewUpdatedModsInfo=$false;Fullscreen=$false;DisplayWidth=1600;DisplayHeight=900} |ConvertTo-Json|Set-Content "$Lab\Profile\config.json"
+@{Language='en-US';LastLaunchedVersion=329;LastLaunchedTModLoaderVersion='9999.0';LastLaunchedTModLoaderAlphaSha=$version.Split('|')[4];ShowNewUpdatedModsInfo=$false;Fullscreen=$false;DisplayWidth=1600;DisplayHeight=900} |ConvertTo-Json|Set-Content "$Lab\Profile\config.json"
 & "$PSScriptRoot\Build-Tests.ps1" -Lab $Lab

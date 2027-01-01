@@ -38,6 +38,41 @@ public static class GameplayCheck
             " Munchies life crystal counter, AutoReforge stack price, OreExcavator whitelist and drop teleport, AutoTrash pickup");
     }
 
+    public static void Check146() {
+        var minion = new Projectile();
+        minion.SetDefaults(ProjectileID.BabySlime);
+        int slots = minion.minionSlots;
+        Check(minion.minion && slots == 1 && ItemID.Sets.StaffMinionSlotsRequired[ItemID.SlimeStaff] == slots,
+            "Slime Staff and summoned minion slot counts differ");
+
+        // Coins held in separate banks must not wrap at Int32.MaxValue.
+        var dummy = new Player();
+        dummy.inventory[0] = new Item(ItemID.CopperCoin, 12);
+        dummy.bank.item[0] = new Item(ItemID.PlatinumCoin, 3000);
+        dummy.bank4.item[0] = new Item(ItemID.GoldCoin, 5);
+        var total = Loaded("AutoReforge").Code.GetType("GadgetBox.GadgetMethods", true).GetMethod("GetTotalMoney", Static);
+        Check((long)total.Invoke(null, new object[] { dummy }) == 3000050012L, "Auto Reforge bank total");
+
+        var ore = Loaded("OreExcavator");
+        var config = Field(ore.GetType(), "ServerConfig").GetValue(null);
+        var amount = Field(config.GetType(), "manaConsumption");
+        var oldCost = amount.GetValue(config);
+        var pay = ore.Code.GetType("OreExcavator.Alteration", true).GetMethod("HasAndConsumeMana", Static);
+        var player = Main.LocalPlayer;
+        int original = player.statMana;
+        try {
+            amount.SetValue(config, 1f);
+            player.statMana = 10;
+            Check((bool)pay.Invoke(null, new object[] { 3f, Main.myPlayer }) && player.statMana == 7, "Ore Excavator mana debit");
+            Check(!(bool)pay.Invoke(null, new object[] { 9f, Main.myPlayer }) && player.statMana == 7, "Ore Excavator insufficient mana");
+        } finally {
+            amount.SetValue(config, oldCost);
+            player.statMana = original;
+        }
+        var dropped = new WorldItem(new Item(ModContent.ItemType<MagicStorage.Items.StorageComponent>()));
+        Check(dropped.width == 16 && dropped.height == 16, "Magic Storage world item size");
+    }
+
     private static void CheckMunchies(Player player) {
         var mod = Loaded("Munchies");
         var type = mod.Code.GetType("Munchies.Models.Report", true);

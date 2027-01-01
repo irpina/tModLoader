@@ -4,6 +4,7 @@ param([Parameter(Mandatory)][string]$Lab, [ValidateRange(20,1800)][int]$TimeoutS
 $ErrorActionPreference='Stop'
 $Lab=(Resolve-Path -LiteralPath $Lab).Path
 $game=Join-Path $Lab 'Client'
+if (!(Test-Path "$game\singleplayer.lab") -or (Get-Item "$game\tModLoader.dll").VersionInfo.ProductVersion -notlike '1.4.6.2+*') {throw 'Expected a 1.4.6.2 lab'}
 if ($Lab -match 'steamapps' -or !(Test-Path "$game\isolated.sha256") -or
  (Get-FileHash "$game\tModLoader.dll").Hash -ne (Get-Content "$game\isolated.sha256" -Raw).Trim()){
     throw 'Expected the isolated CI client. Refusing to launch.'
@@ -29,9 +30,9 @@ try {
     Copy-Item "$Lab\Tests\input profiles.json" $run
     @{
         LastLaunchedTModLoaderVersion='9999.0'
-        LastLaunchedTModLoaderAlphaSha='c4c4f7be785c8621455f360fb341dc3d729c10a7'
+        LastLaunchedTModLoaderAlphaSha=((Get-Item "$game\tModLoader.dll").VersionInfo.ProductVersion.Split("|")[4])
         LastPreviewFreezeNotificationSeen='9999.0'
-        LastLaunchedVersion=326
+        LastLaunchedVersion=329
         ShowNewUpdatedModsInfo=$false
         Language='en-US'
         Fullscreen=$false
@@ -57,7 +58,7 @@ try {
         $procInfo.EnvironmentVariables['TML_CI_PROFILE']=$run
         $procInfo.EnvironmentVariables['TML_CI_STAGE']=$stage
         $procInfo.EnvironmentVariables['SDL_AUDIODRIVER']='dummy'
-        $procInfo.Arguments='tModLoader.dll -tmlsavedirectory "'+$run+'" -savedirectory "'+$run+'" -disableugcplaytime -windowed -w 1024 -h 720 -nominidump'
+        $procInfo.Arguments='tModLoader.dll -singleplayerlab -tmlsavedirectory "'+$run+'" -savedirectory "'+$run+'" -disableugcplaytime -windowed -w 1024 -h 720 -nominidump'
         $proc=[Diagnostics.Process]::Start($procInfo)
         Write-Host "$stage client PID $($proc.Id)"
         $log="$game\tModLoader-Logs\client.log"
@@ -80,11 +81,11 @@ try {
         }
         $step="$stage.assertions"
         $checks=@(Get-Content "$run\events.txt"|Where-Object {$_ -match '^(PASS|FAIL) '})
-        $expected='PASS load|PASS worldgen|PASS singleplayer|PASS crafting|PASS gameplay|PASS browser|PASS deposit|PASS save'
-        if ($stage -eq 'reload'){$expected+='|PASS load|PASS singleplayer|PASS crafting|PASS gameplay|PASS browser|PASS persistence|PASS save'}
+        $expected='PASS runtime|PASS load|PASS worldgen|PASS singleplayer|PASS crafting|PASS gameplay|PASS compatibility|PASS browser|PASS deposit|PASS save'
+        if ($stage -eq 'reload'){$expected+='|PASS runtime|PASS load|PASS singleplayer|PASS crafting|PASS gameplay|PASS compatibility|PASS browser|PASS persistence|PASS save'}
         if (($checks -join '|') -ne $expected){throw "Unexpected or missing results for $stage"}
         if (Select-String "$run\$stage.log" -Pattern '/(ERROR|FATAL)\]|Failed to find Recipe Browser nested crafting station predicate' -Quiet) {throw 'Unexpected client error'}
-        foreach ($check in ($checks | Select-Object -Skip $(if($stage -eq 'reload'){8}else{0}))){
+        foreach ($check in ($checks | Select-Object -Skip $(if($stage -eq 'reload'){10}else{0}))){
             $cases.Add('<testcase name="'+$stage+'.'+$check.Substring(5)+'"/>')
         }
         $step="$stage.files"
