@@ -31,3 +31,5 @@ try {
     if(Test-Path $result){Remove-Item -LiteralPath $result}
     Remove-Item -LiteralPath $temp
 }
+# The expected rejection above sets LASTEXITCODE. Return success only after every assertion passes.
+exit 0

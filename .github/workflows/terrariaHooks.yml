@@ -23,13 +23,13 @@ jobs:
     # Run only if tomorrow is the first of the month
     if: endsWith(github.ref, '1.4.5')
     
-     # 'unzip' used to be available within Git Bash, but an update has silently removed it.
+    # Steps represent a sequence of tasks that will be executed as part of the job
+    steps:
+      # 'unzip' used to be available within Git Bash, but an update has silently removed it.
       - name: Install CI dependencies
         shell: bash
         run: choco install unzip -y --no-progress
 
-    # Steps represent a sequence of tasks that will be executed as part of the job
-    steps:
       # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
       - name: Check out base branch
         uses: actions/checkout@v7
